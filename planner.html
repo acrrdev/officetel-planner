@@ -16,6 +16,7 @@
       <button type="button" id="saveJpgBtn" class="save-jpg-btn" title="현재 구성도를 JPG 이미지로 저장">▣ JPG 저장</button>
     </nav>
     <div class="top-right">
+      <button type="button" id="openFeedback" aria-haspopup="dialog" aria-controls="feedbackDialog">▤ 요구사항(피드백)</button>
       <button>❔ 도움말</button>
     </div>
   </header>
@@ -258,6 +259,29 @@
     <button type="button" data-room-context-action="flipHorizontal">↔ 방 좌우 반전</button>
   </div>
 
+  <dialog id="feedbackDialog" class="feedback-dialog" aria-labelledby="feedbackTitle">
+    <header class="feedback-titlebar">
+      <h2 id="feedbackTitle">요구사항(피드백)</h2>
+      <button type="button" id="closeFeedback" aria-label="피드백 창 닫기">×</button>
+    </header>
+    <form id="feedbackForm" class="feedback-form">
+      <label for="feedbackGender">성별</label>
+      <select id="feedbackGender" name="gender" required autofocus>
+        <option value="">선택해 주세요</option>
+        <option value="female">여성</option>
+        <option value="male">남성</option>
+      </select>
+      <label for="feedbackName">이름</label>
+      <input id="feedbackName" name="name" autocomplete="name" maxlength="80" required>
+      <label for="feedbackContent">내용</label>
+      <textarea id="feedbackContent" name="content" rows="6" maxlength="2000" required placeholder="개선하고 싶은 점이나 필요한 기능을 알려주세요."></textarea>
+      <p id="feedbackStatus" class="feedback-status" role="status"></p>
+      <footer class="feedback-actions">
+        <button type="button" id="cancelFeedback">닫기</button>
+        <button type="submit" class="primary" id="submitFeedback">보내기</button>
+      </footer>
+    </form>
+  </dialog>
   <script src="localProductApi.js"></script>
   <script src="d1ProductApi.js"></script>
   <script src="app.js"></script>

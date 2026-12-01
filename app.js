@@ -2629,7 +2629,7 @@ function deleteSelectedItem() {
 $('#deleteBtn').onclick = deleteSelectedItem;
 
 document.addEventListener('keydown', e => {
-    if (e.key !== 'Delete') return;
+    if (e.key !== 'Delete' || $('#feedbackDialog').open) return;
     const active = document.activeElement;
     const isTyping = active && (
         active.tagName === 'INPUT' ||
@@ -2869,5 +2869,68 @@ document.addEventListener('pointerdown', e => {
 
 window.addEventListener('blur', () => { closeContextMenu(); closeRoomContextMenu(); });
 window.addEventListener('resize', () => { closeContextMenu(); closeRoomContextMenu(); });
+
+const feedbackDialog = $('#feedbackDialog');
+const feedbackForm = $('#feedbackForm');
+const feedbackStatus = $('#feedbackStatus');
+const feedbackSubmit = $('#submitFeedback');
+const feedbackCloseButtons = [$('#closeFeedback'), $('#cancelFeedback')];
+
+$('#openFeedback').addEventListener('click', () => {
+    feedbackStatus.textContent = '';
+    feedbackStatus.removeAttribute('data-error');
+    feedbackDialog.showModal();
+});
+feedbackCloseButtons.forEach(button => {
+    button.addEventListener('click', () => feedbackDialog.close());
+});
+feedbackDialog.addEventListener('cancel', event => {
+    if (feedbackSubmit.disabled) event.preventDefault();
+});
+feedbackForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (feedbackSubmit.disabled) return;
+
+    const fields = feedbackForm.elements;
+    const gender = fields.namedItem('gender');
+    const name = fields.namedItem('name');
+    const content = feedbackForm.querySelector('textarea');
+    name.value = name.value.trim();
+    content.value = content.value.trim();
+    if (!feedbackForm.reportValidity()) return;
+
+    const payload = { gender: gender.value, name: name.value, content: content.value };
+    const controls = [...fields, ...feedbackCloseButtons];
+    controls.forEach(control => { control.disabled = true; });
+    feedbackStatus.removeAttribute('data-error');
+    feedbackStatus.textContent = '보내는 중입니다…';
+
+    try {
+        const api = USE_LOCAL_DB ? localProductApi : d1ProductApi;
+        const response = await fetch(`${api.API_BASE_URL}/api/feedback`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(15000)
+        });
+        if (response.status === 404) {
+            feedbackStatus.setAttribute('data-error', '');
+            feedbackStatus.textContent = '연결된 서버에 피드백 접수 기능이 아직 배포되지 않았습니다.';
+            return;
+        }
+        const result = await response.json();
+        if (!response.ok || result.ok !== true) throw new Error('Feedback submission failed');
+        feedbackForm.reset();
+        feedbackStatus.textContent = '';
+    } catch {
+        feedbackStatus.setAttribute('data-error', '');
+        feedbackStatus.textContent = '접수 여부를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        return;
+    } finally {
+        controls.forEach(control => { control.disabled = false; });
+    }
+    window.alert('피드백이 전송되었습니다.');
+    gender.focus();
+});
 
 buildTools(); seed(); render(); bindExtraProductSearch(); renderExtraProducts(''); recordPageVisit();
